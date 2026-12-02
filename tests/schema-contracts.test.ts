@@ -1,0 +1,144 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = process.cwd();
+const schema = readFileSync(join(root, "supabase", "schema.sql"), "utf8");
+const migrations = ["0001_core.sql", "0002_business_icp_leads.sql", "0003_outreach.sql", "0004_meetings_billing.sql"]
+  .map((file) => readFileSync(join(root, "supabase", "migrations", file), "utf8"))
+  .join("\n");
+const seed = readFileSync(join(root, "scripts", "seed-demo.sql"), "utf8");
+
+const requiredTables = [
+  "profiles",
+  "organizations",
+  "organization_members",
+  "organization_invitations",
+  "business_profiles",
+  "business_research",
+  "icp_profiles",
+  "customer_segments",
+  "companies",
+  "contacts",
+  "leads",
+  "lead_lists",
+  "lead_list_items",
+  "enrichment_jobs",
+  "email_verifications",
+  "email_templates",
+  "campaigns",
+  "campaign_sequences",
+  "campaign_leads",
+  "campaign_emails",
+  "email_events",
+  "conversations",
+  "conversation_messages",
+  "lead_notes",
+  "lead_status_history",
+  "meetings",
+  "calendar_connections",
+  "wallets",
+  "credit_transactions",
+  "payment_transactions",
+  "subscriptions",
+  "integrations",
+  "provider_usage",
+  "background_jobs",
+  "suppression_lists",
+  "unsubscribe_records",
+  "notifications",
+  "audit_logs",
+  "system_settings",
+  "platform_admins",
+];
+
+const tenantTables = requiredTables.filter(
+  (table) =>
+    !["profiles", "organizations", "platform_admins", "system_settings"].includes(table),
+);
+
+function tableBlock(table: string): string {
+  const start = schema.indexOf(`create table if not exists public.${table}`);
+  expect(start, `${table} should exist`).toBeGreaterThanOrEqual(0);
+  const end = schema.indexOf("\n);", start);
+  return schema.slice(start, end);
+}
+
+describe("database schema contracts", () => {
+  it("defines every required table", () => {
+    for (const table of requiredTables) {
+      expect(schema).toContain(`create table if not exists public.${table}`);
+    }
+  });
+
+  it("isolates tenant tables by org_id", () => {
+    for (const table of tenantTables) {
+      expect(tableBlock(table), `${table} should have org_id`).toMatch(/\borg_id uuid/);
+    }
+  });
+
+  it("enables row level security on every table", () => {
+    for (const table of requiredTables) {
+      expect(schema).toContain(`alter table public.${table} enable row level security`);
+    }
+  });
+
+  it("creates policies for tenant data", () => {
+    for (const table of ["leads", "campaigns", "conversations", "wallets", "background_jobs"]) {
+      expect(schema).toContain(`policy ${table}`);
+    }
+  });
+
+  it("labels synthetic companies and leads", () => {
+    for (const table of ["companies", "leads"]) {
+      const block = tableBlock(table);
+      expect(block).toContain("is_demo boolean not null default false");
+      expect(block).toContain("demo_source text");
+    }
+  });
+
+  it("enforces dedupe indexes for lead discovery", () => {
+    expect(schema).toContain("leads_org_email_unique_idx");
+    expect(schema).toContain("leads_org_profile_unique_idx");
+    expect(schema).toContain("companies_org_domain_unique_idx");
+    expect(schema).toContain("background_jobs_idempotency_unique_idx");
+  });
+
+  it("keeps money and audit ledgers append-only", () => {
+    for (const table of ["credit_transactions", "payment_transactions", "audit_logs"]) {
+      expect(schema).toContain(`${table}_append_only`);
+    }
+    expect(schema).not.toContain("create policy credit_transactions_update");
+    expect(schema).not.toContain("create policy payment_transactions_update");
+    expect(schema).not.toContain("create policy audit_logs_update");
+  });
+
+  it("creates an organization, owner membership and wallet for new auth users", () => {
+    expect(schema).toContain("create or replace function public.handle_new_user()");
+    expect(schema).toContain("insert into public.organizations");
+    expect(schema).toContain("values (v_org_id, new.id, 'owner', 'active')");
+    expect(schema).toContain("create trigger organizations_create_wallet");
+    expect(schema).toContain("insert into public.wallets (org_id)");
+  });
+
+  it("prevents admins from changing or removing owner memberships", () => {
+    expect(schema).toContain(
+      "(public.has_org_role(org_id, array['admin']) and role <> 'owner')",
+    );
+    expect(schema).toContain("create or replace function public.shares_org_with");
+    expect(schema).not.toContain("create policy organizations_insert");
+  });
+
+  it("seeds only clearly labeled synthetic demo data", () => {
+    expect(seed).toContain("SYNTHETIC DEMO DATA ONLY");
+    expect(seed).toContain("is_demo");
+    expect(seed).toContain(".example");
+    expect(seed).toContain("demo_source");
+  });
+
+  it("keeps the migrations and combined schema in sync on table coverage", () => {
+    for (const table of requiredTables) {
+      expect(migrations).toContain(`create table if not exists public.${table}`);
+    }
+  });
+});
