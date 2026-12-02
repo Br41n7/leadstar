@@ -11,6 +11,7 @@ const migrations = [
   "0004_meetings_billing.sql",
   "0005_phase2.sql",
   "0006_phase3.sql",
+  "0007_phase4.sql",
 ]
   .map((file) => readFileSync(join(root, "supabase", "migrations", file), "utf8"))
   .join("\n");
@@ -41,6 +42,7 @@ const requiredTables = [
   "email_events",
   "conversations",
   "conversation_messages",
+  "reply_drafts",
   "lead_notes",
   "lead_status_history",
   "meetings",
@@ -169,7 +171,31 @@ describe("database schema contracts", () => {
     );
   });
 
-  it("seeds only clearly labeled synthetic demo data", () => {    expect(seed).toContain("SYNTHETIC DEMO DATA ONLY");
+  it("gates replies on human approval and records classification provenance", () => {
+    expect(schema).toContain("create table if not exists public.reply_drafts");
+    expect(schema).toContain("classification_confidence numeric(4, 3)");
+    expect(schema).toContain("classification_source text");
+    expect(schema).toContain("classified_at timestamptz");
+    expect(schema).toContain("conversation_messages_provider_id_unique_idx");
+    expect(schema).toContain("reply_drafts_approval_check");
+    expect(schema).toContain("status not in ('approved', 'sending')");
+    expect(schema).toContain("create policy reply_drafts_select");
+    expect(schema).toContain("create policy reply_drafts_write");
+    expect(schema).toContain("create policy conversation_messages_update");
+  });
+
+  it("adds meeting provider metadata without weakening existing meeting RLS", () => {
+    expect(schema).toContain("alter table public.meetings");
+    expect(schema).toContain("add column if not exists provider text");
+    expect(schema).toContain("add column if not exists is_demo boolean not null default false");
+    expect(schema).toContain("confirmed_at timestamptz");
+    expect(schema).toContain("cancelled_at timestamptz");
+    expect(schema).toContain("meetings_org_status_idx");
+    expect(schema).toContain("create policy meetings_write");
+  });
+
+  it("seeds only clearly labeled synthetic demo data", () => {
+    expect(seed).toContain("SYNTHETIC DEMO DATA ONLY");
     expect(seed).toContain("is_demo");
     expect(seed).toContain(".example");
     expect(seed).toContain("demo_source");

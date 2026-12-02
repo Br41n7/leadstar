@@ -5,7 +5,8 @@ export async function recordAudit(
   supabase: SupabaseClient,
   input: {
     orgId: string;
-    actorUserId: string;
+    /** Null only for system actions such as signed webhooks. */
+    actorUserId: string | null;
     action: string;
     entityType: string;
     entityId: string | null;

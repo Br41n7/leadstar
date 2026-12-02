@@ -23,6 +23,7 @@ export const PERMISSIONS = {
   "suppressions:manage": ["owner", "admin", "manager"],
   "inbox:read": ["owner", "admin", "manager", "member"],
   "inbox:reply": ["owner", "admin", "manager", "member"],
+  "inbox:classify": ["owner", "admin", "manager"],
   "meetings:manage": ["owner", "admin", "manager", "member"],
   "analytics:read": ["owner", "admin", "manager", "member"],
   "integrations:manage": ["owner", "admin"],

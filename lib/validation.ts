@@ -225,6 +225,97 @@ export const unsubscribeQuerySchema = z.object({
   token: z.string().trim().min(10).max(2048),
 });
 
+export const inboundSimulateSchema = z
+  .object({
+    leadId: z.string().uuid().optional(),
+    conversationId: z.string().uuid().optional(),
+    subject: z.string().trim().max(200).optional(),
+    body: z.string().trim().min(1).max(20_000),
+  })
+  .refine((value) => Boolean(value.leadId || value.conversationId), {
+    message: "Choose a conversation or a lead",
+    path: ["leadId"],
+  });
+
+export const emailInboundWebhookSchema = z.object({
+  orgId: z.string().uuid(),
+  eventType: z.literal("inbound").default("inbound"),
+  from: z.email().max(254),
+  to: z.email().max(254).optional(),
+  subject: z.string().trim().max(200).optional(),
+  text: z.string().trim().min(1).max(50_000),
+  provider: z.string().trim().min(1).max(60).optional(),
+  providerMessageId: z.string().trim().min(1).max(300).optional(),
+});
+
+export const replyDraftCreateSchema = z.object({
+  conversationId: z.string().uuid(),
+  sourceMessageId: z.string().uuid().nullable().optional(),
+  instructions: z.string().trim().max(2000).optional(),
+});
+
+export const conversationStatusUpdateSchema = z.object({
+  status: z.enum(["open", "snoozed", "closed"]),
+});
+
+export const messageClassificationUpdateSchema = z.object({
+  classification: z.enum([
+    "interested",
+    "not_interested",
+    "meeting_requested",
+    "needs_more_information",
+    "follow_up_later",
+    "out_of_office",
+    "unsubscribe",
+    "other",
+  ]),
+});
+
+export const replyDraftUpdateSchema = z.object({
+  subject: z.string().trim().min(1).max(200).optional(),
+  body: z.string().trim().min(1).max(20_000).optional(),
+  status: z.enum(["draft", "approved", "rejected"]).optional(),
+});
+
+export const replyDraftSendSchema = z.object({
+  confirm: z.literal(true),
+});
+
+export const meetingAvailabilitySchema = z
+  .object({
+    leadId: z.string().uuid().optional(),
+    conversationId: z.string().uuid().optional(),
+    from: z.iso.datetime({ offset: true }),
+    to: z.iso.datetime({ offset: true }),
+    durationMinutes: z.number().int().min(10).max(480).default(30),
+    timeZone: z.string().trim().min(1).max(100).optional(),
+  })
+  .refine((value) => Boolean(value.leadId || value.conversationId), {
+    message: "Choose a conversation or a lead",
+    path: ["leadId"],
+  });
+
+export const meetingCreateSchema = z
+  .object({
+    leadId: z.string().uuid().optional(),
+    conversationId: z.string().uuid().optional(),
+    title: z.string().trim().min(2).max(200),
+    startsAt: z.iso.datetime({ offset: true }),
+    endsAt: z.iso.datetime({ offset: true }),
+    timeZone: z.string().trim().min(1).max(100).optional(),
+    notes: z.string().trim().max(4000).optional(),
+    confirm: z.literal(true),
+  })
+  .refine((value) => Boolean(value.leadId || value.conversationId), {
+    message: "Choose a conversation or a lead",
+    path: ["leadId"],
+  });
+
+export const meetingCancelSchema = z.object({
+  confirm: z.literal(true),
+  reason: z.string().trim().max(500).optional(),
+});
+
 export type OrganizationCreateInput = z.infer<typeof organizationCreateSchema>;
 export type InvitationCreateInput = z.infer<typeof invitationCreateSchema>;
 export type ContactCreateInput = z.infer<typeof contactCreateSchema>;

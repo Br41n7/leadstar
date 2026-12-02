@@ -21,6 +21,13 @@ describe("organization permissions", () => {
     expect(hasPermission("member", "analytics:read")).toBe(true);
   });
 
+  it("limits classification corrections to managers and above", () => {
+    expect(hasPermission("member", "inbox:reply")).toBe(true);
+    expect(hasPermission("member", "inbox:classify")).toBe(false);
+    expect(hasPermission("manager", "inbox:classify")).toBe(true);
+    expect(hasPermission("admin", "inbox:classify")).toBe(true);
+  });
+
   it("only allows owners to delete an organization", () => {
     for (const role of ORG_ROLES) {
       expect(hasPermission(role, "org:delete")).toBe(role === "owner");

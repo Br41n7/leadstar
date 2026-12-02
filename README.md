@@ -4,7 +4,7 @@ AI-powered B2B lead generation and sales automation platform.
 
 Leadstar helps businesses research their market, build ideal customer profiles, discover and verify qualified prospects, generate personalized outreach, run approved email campaigns, manage replies, book meetings, and measure results — with organization-level isolation and a durable background worker.
 
-> **Status: Phase 3 complete.** This repository is standalone and separate from the TrendingEvent project. Campaign delivery is approval-gated and demo-only until a live email adapter is implemented. Invoicing, reply automation, and calendar booking are intentionally not enabled yet.
+> **Status: Phase 4 complete.** This repository is standalone and separate from the TrendingEvent project. Campaign delivery and replies are approval-gated and demo-only until a live email adapter is implemented. Demo calendar bookings stay `proposed` because the demo provider never confirms them. Invoicing and advanced analytics belong to Phase 5.
 
 ## What is included in Phase 1
 
@@ -44,6 +44,19 @@ See [docs/phase-2.md](docs/phase-2.md) for the detailed Phase 2 scope, API surfa
 - Dashboard Email Studio, campaign detail/review/approval/sequence/enrollment, and Suppressions pages.
 
 See [docs/phase-3.md](docs/phase-3.md) for the detailed Phase 3 scope, API surface, demo/live behavior, and limitations.
+
+## What is included in Phase 4
+
+- Inbound reply ingestion through a normalized, HMAC-SHA256-signed webhook plus a demo-only simulation route restricted to demo leads.
+- Deterministic demo classification and optional AI classification across `interested`, `not_interested`, `meeting_requested`, `needs_more_information`, `follow_up_later`, `out_of_office`, `unsubscribe`, and `other`, with confidence, source, and timestamp.
+- Conservative lead-status updates and mandatory suppression/opt-out processing when a reply asks to stop contact.
+- Suggested reply drafts in `reply_drafts`, generated only for review. A draft must be edited or accepted, explicitly approved, and then sent with an explicit `confirm: true`; the generated draft is never sent automatically.
+- Suppression, unsubscribe, and lead-status checks immediately before a reply is sent, with an atomic `approved → sending → sent` claim.
+- Meeting availability lookup and booking with explicit confirmation. A meeting is only `confirmed` when the calendar provider confirms it; demo bookings remain `proposed`.
+- Signed webhook and demo simulation tests, classification/drafting tests, meeting-rule tests, and schema contract tests.
+- Rebuilt Inbox and Meetings dashboards with classification correction, draft review, booking, and cancellation.
+
+See [docs/phase-4.md](docs/phase-4.md) for the detailed Phase 4 scope, API surface, demo/live behavior, and limitations.
 
 ## Stack
 
@@ -146,7 +159,7 @@ npm run worker
 
 Without `REDIS_URL`, local development uses the in-memory queue, which is process-local and not durable. In that mode Phase 2 and Phase 3 handlers are registered in the web process and the queue is pumped after enqueueing, so `npm run dev` can complete jobs without a separate worker. Do not use the in-memory queue in production.
 
-For production, run the standalone worker with Redis. Implemented job types are `website_research`, `icp_generation`, `lead_discovery`, `contact_enrichment`, `email_verification`, `email_generation`, `campaign_scheduling`, and `email_delivery` (plus `ping`); later-stage job types fail loudly with `NotImplementedError`.
+For production, run the standalone worker with Redis. Implemented job types are `website_research`, `icp_generation`, `lead_discovery`, `contact_enrichment`, `email_verification`, `email_generation`, `campaign_scheduling`, `email_delivery`, `reply_classification`, and `reply_processing` (plus `ping`); later-stage job types fail loudly with `NotImplementedError`.
 
 ## Scripts
 
@@ -174,7 +187,9 @@ Provider selection is server-side and explicit. With no provider keys, the app u
 | Calendar | Demo booking | Google Calendar |
 | Payments | Demo signature flow | Paystack |
 
-No campaign can send automatically. Campaign approval and delivery are separate, permissioned actions; the worker re-checks approval, suppression, opt-out, verification, quota, and the sending window before each message. Demo delivery is captured in memory only, and the live SES adapter remains a fail-loud placeholder in Phase 3.
+No campaign or reply can send automatically. Campaign approval, reply approval, and every send are separate, permissioned, explicitly confirmed actions. The worker re-checks approval, suppression, opt-out, verification, quota, and the sending window before each campaign message, and the reply route re-checks approval, suppression, and opt-out before each reply. Demo delivery is captured in memory only; the live SES adapter remains a fail-loud placeholder.
+
+Inbound replies reach the app through `POST /api/webhooks/email`, which requires `EMAIL_WEBHOOK_SECRET` and a valid `x-leadstar-signature` HMAC-SHA256 header over the raw body. The demo simulator at `POST /api/inbox/simulate` only works in demo provider mode and only for leads marked `is_demo`. Demo calendar availability is fictional and fixed in time; demo bookings are stored as `proposed` because the provider never confirms them.
 
 ## Security posture
 
@@ -224,7 +239,7 @@ Do not deploy the in-memory queue as a production worker.
 - **Phase 1 — foundation and tenancy:** complete.
 - **Phase 2 — business onboarding, research, ICPs, lead discovery, enrichment, verification:** complete.
 - **Phase 3 — AI email studio, campaign review/approval, sequences, delivery:** complete (demo delivery adapter; no live email sending yet).
-- **Phase 4 — reply classification, human-approved responses, meeting booking.**
+- **Phase 4 — reply classification, human-approved responses, meeting booking:** complete (demo calendar/provider behavior; no live email reply delivery yet).
 - **Phase 5 — credit wallet, Paystack billing, analytics, admin operations, hardening.**
 
-See [docs/phase-1.md](docs/phase-1.md) for Phase 1 scope, [docs/phase-2.md](docs/phase-2.md) for Phase 2 scope, and [docs/phase-3.md](docs/phase-3.md) for Phase 3 scope, verification, and known limitations.
+See [docs/phase-1.md](docs/phase-1.md) for Phase 1 scope, [docs/phase-2.md](docs/phase-2.md) for Phase 2 scope, [docs/phase-3.md](docs/phase-3.md) for Phase 3 scope, and [docs/phase-4.md](docs/phase-4.md) for Phase 4 scope, verification, and known limitations.
