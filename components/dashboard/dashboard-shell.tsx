@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Activity,
   BarChart3,
   Bell,
   CalendarDays,
@@ -16,10 +17,12 @@ import {
   LogOut,
   Menu,
   Plug,
+  Radar,
   Search,
   Send,
   Settings,
   Sparkles,
+  Target,
   Users,
   Wallet,
   X,
@@ -33,12 +36,15 @@ import { ThemeToggle } from "@/components/dashboard/theme-toggle";
 const ICONS: Record<string, LucideIcon> = {
   LayoutDashboard,
   FolderKanban,
+  Target,
   Send,
+  Radar,
   Users,
   ListChecks,
   Inbox,
   CalendarDays,
   ChartNoAxesCombined,
+  Activity,
   Plug,
   Wallet,
   Settings,
@@ -47,12 +53,15 @@ const ICONS: Record<string, LucideIcon> = {
 const NAV = [
   { label: "Overview", href: "/dashboard", icon: "LayoutDashboard" },
   { label: "Projects", href: "/dashboard/projects", icon: "FolderKanban" },
+  { label: "ICP Builder", href: "/dashboard/icps", icon: "Target" },
   { label: "Campaigns", href: "/dashboard/campaigns", icon: "Send" },
+  { label: "Discover", href: "/dashboard/leads/discover", icon: "Radar" },
   { label: "Leads", href: "/dashboard/leads", icon: "Users" },
   { label: "Lead Lists", href: "/dashboard/lead-lists", icon: "ListChecks" },
   { label: "Inbox", href: "/dashboard/inbox", icon: "Inbox" },
   { label: "Meetings", href: "/dashboard/meetings", icon: "CalendarDays" },
   { label: "Analytics", href: "/dashboard/analytics", icon: "ChartNoAxesCombined" },
+  { label: "Jobs", href: "/dashboard/jobs", icon: "Activity" },
   { label: "Integrations", href: "/dashboard/integrations", icon: "Plug" },
   { label: "Billing", href: "/dashboard/billing", icon: "Wallet" },
   { label: "Settings", href: "/dashboard/settings", icon: "Settings" },
@@ -97,7 +106,7 @@ export function DashboardShell({
     const active =
       item.href === "/dashboard"
         ? pathname === "/dashboard"
-        : pathname.startsWith(item.href);
+        : pathname === item.href || pathname.startsWith(`${item.href}/`);
     return (
       <Link
         key={item.href}
@@ -151,7 +160,7 @@ export function DashboardShell({
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">{navItems}</nav>
         <div className="border-t border-border p-3 text-xs text-muted-foreground">
-          AI SDR workspace · Phase 1
+          AI SDR workspace · Phase 2
         </div>
       </aside>
 

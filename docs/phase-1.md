@@ -30,12 +30,14 @@ The server-side permission matrix is in `lib/rbac.ts`. Database policies enforce
 
 ### Database
 
-The schema is split into four ordered migrations:
+The schema was split into four ordered migrations in Phase 1:
 
 1. `0001_core.sql` — profiles, organizations, memberships, invitations, platform admins, settings, notifications, audit logs, helper functions, RLS, sign-up trigger.
 2. `0002_business_icp_leads.sql` — business profiles, research, ICPs, segments, companies, contacts, leads, lists, enrichment, verification.
 3. `0003_outreach.sql` — templates, campaigns, sequences, campaign leads/emails, delivery events, conversations, notes, status history.
 4. `0004_meetings_billing.sql` — calendar connections, meetings, wallets, credit/payment ledgers, subscriptions, integrations, provider usage, jobs, suppression, unsubscribe records.
+
+Phase 2 adds `0005_phase2.sql` for tracked-job inserts; see [phase-2.md](phase-2.md).
 
 `supabase/schema.sql` is generated from these files for clean-project setup.
 

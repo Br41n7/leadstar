@@ -4,7 +4,7 @@ AI-powered B2B lead generation and sales automation platform.
 
 Leadstar helps businesses research their market, build ideal customer profiles, discover and verify qualified prospects, generate personalized outreach, run approved email campaigns, manage replies, book meetings, and measure results — with organization-level isolation and a durable background worker.
 
-> **Status: Phase 1 complete.** This repository is standalone and separate from the TrendingEvent project. Live prospect discovery, outbound sending, invoicing, and AI reply automation are intentionally not enabled yet.
+> **Status: Phase 2 complete.** This repository is standalone and separate from the TrendingEvent project. Outbound sending, invoicing, and AI reply automation are intentionally not enabled yet.
 
 ## What is included in Phase 1
 
@@ -19,6 +19,18 @@ Leadstar helps businesses research their market, build ideal customer profiles, 
 - Provider interfaces with deterministic demo adapters plus optional OpenAI, Gemini, SES, Google Calendar, and Paystack adapters.
 - Background queue abstraction with BullMQ/Redis in production and an in-memory dev queue; explicit `ping` worker handler and fail-loud placeholders for later jobs.
 - Vitest coverage for environment helpers, RBAC, validation, HTTP helpers, providers, queue behavior, and database schema contracts.
+
+## What is included in Phase 2
+
+- Business profiles ("projects") with website, description, business model, products/services, target regions, and value propositions.
+- Website research through a tracked `website_research` job, with public-Host SSRF guards, HTML extraction, strict AI JSON summarization, provenance, and labeled demo output.
+- ICP builder: manual structured criteria or AI-generated drafts from a project and its completed research, with stored customer segments.
+- Lead discovery through a tracked `lead_discovery` job: filter merging from forms, ICP criteria, and project regions; deterministic demo providers; company/contact/lead dedupe; heuristic fit scoring; optional lead lists.
+- Contact enrichment and email verification through tracked jobs, persisted with provenance, provider usage, and status updates on leads/contacts.
+- Durable job orchestration: create `background_jobs` first, enqueue with the DB job id, and update progress/result/error from the worker.
+- Dashboard flows for projects, project research, ICPs, discovery, lead bulk actions, lead lists, and a job monitor.
+
+See [docs/phase-2.md](docs/phase-2.md) for the detailed Phase 2 scope, API surface, demo/live behavior, and limitations.
 
 ## Stack
 
@@ -112,15 +124,16 @@ Open `http://localhost:3000`. Public marketing pages work without Supabase crede
 
 ### 7. Background worker
 
-For a Redis-backed local worker:
+For a Redis-backed local worker, set `REDIS_URL`; BullMQ is selected whenever Redis is configured and `LEADSTAR_DEMO_MODE` is not `true`:
 
 ```powershell
 $env:REDIS_URL="redis://localhost:6379"
-$env:LEADSTAR_DEMO_MODE="false"
 npm run worker
 ```
 
-In local/demo mode the worker uses the in-memory queue, which is process-local and not durable. Do not use it in production.
+Without `REDIS_URL`, local development uses the in-memory queue, which is process-local and not durable. In that mode Phase 2 handlers are registered in the web process and the queue is pumped after enqueueing, so `npm run dev` can complete Phase 2 jobs without a separate worker. Do not use the in-memory queue in production.
+
+For production, run the standalone worker with Redis. Phase 2 job types (`website_research`, `icp_generation`, `lead_discovery`, `contact_enrichment`, `email_verification`) have real handlers; later-stage job types fail loudly with `NotImplementedError`.
 
 ## Scripts
 
@@ -148,7 +161,7 @@ Provider selection is server-side and explicit. With no provider keys, the app u
 | Calendar | Demo booking | Google Calendar |
 | Payments | Demo signature flow | Paystack |
 
-No campaign can send automatically. Phase 1 contains no outbound sending endpoint; campaign approval and suppression enforcement are implemented in later phases.
+No campaign can send automatically. Phases 1 and 2 contain no outbound sending endpoint; campaign approval and suppression enforcement are implemented in later phases.
 
 ## Security posture
 
@@ -196,9 +209,9 @@ Do not deploy the in-memory queue as a production worker.
 ## Roadmap
 
 - **Phase 1 — foundation and tenancy:** complete.
-- **Phase 2 — business onboarding, research, ICPs, lead discovery, enrichment, verification.**
+- **Phase 2 — business onboarding, research, ICPs, lead discovery, enrichment, verification:** complete.
 - **Phase 3 — AI email studio, campaign review/approval, sequences, delivery.**
 - **Phase 4 — reply classification, human-approved responses, meeting booking.**
 - **Phase 5 — credit wallet, Paystack billing, analytics, admin operations, hardening.**
 
-See [docs/phase-1.md](docs/phase-1.md) for the detailed Phase 1 scope, verification checklist, and known limitations.
+See [docs/phase-1.md](docs/phase-1.md) for Phase 1 scope and [docs/phase-2.md](docs/phase-2.md) for Phase 2 scope, verification, and known limitations.

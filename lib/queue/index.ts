@@ -14,11 +14,9 @@ export type GetQueueOptions = {
 let memoryInstance: MemoryQueue | undefined;
 const bullInstances = new Map<string, BullMqQueue>();
 
+/** The in-memory queue is opt-in via LEADSTAR_DEMO_MODE=true. */
 export function isQueueDemoMode(env: Record<string, string | undefined>): boolean {
-  return (
-    (env.LEADSTAR_DEMO_MODE ?? "").trim().toLowerCase() === "true" ||
-    env.NODE_ENV !== "production"
-  );
+  return (env.LEADSTAR_DEMO_MODE ?? "").trim().toLowerCase() === "true";
 }
 
 export function getQueue(options: GetQueueOptions = {}): JobQueue {

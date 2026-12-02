@@ -10,6 +10,7 @@ export const PERMISSIONS = {
   "billing:manage": ["owner"],
   "profile:create": ["owner", "admin", "manager"],
   "profile:update": ["owner", "admin", "manager"],
+  "profile:delete": ["owner", "admin"],
   "icp:manage": ["owner", "admin", "manager"],
   "leads:read": ["owner", "admin", "manager", "member"],
   "leads:manage": ["owner", "admin", "manager"],

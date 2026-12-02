@@ -22,28 +22,44 @@ async function count(
 export default async function OverviewPage() {
   const { supabase, orgId, orgName, role } = await getAuthContext();
 
-  const [leads, qualified, verified, campaigns, conversations, meetings, usage] =
-    await Promise.all([
-      count(supabase, "leads", orgId),
-      count(supabase, "leads", orgId, { column: "status", value: "qualified" }),
-      count(supabase, "leads", orgId, {
-        column: "email_verification_status",
-        value: "verified",
-      }),
-      count(supabase, "campaigns", orgId, { column: "status", value: "active" }),
-      count(supabase, "conversations", orgId),
-      count(supabase, "meetings", orgId),
-      supabase.from("provider_usage").select("cost_amount").eq("org_id", orgId),
-    ]);
+  const [
+    leads,
+    qualified,
+    verified,
+    campaigns,
+    conversations,
+    meetings,
+    projects,
+    icps,
+    activeJobs,
+    usage,
+  ] = await Promise.all([
+    count(supabase, "leads", orgId),
+    count(supabase, "leads", orgId, { column: "status", value: "qualified" }),
+    count(supabase, "leads", orgId, {
+      column: "email_verification_status",
+      value: "verified",
+    }),
+    count(supabase, "campaigns", orgId, { column: "status", value: "active" }),
+    count(supabase, "conversations", orgId),
+    count(supabase, "meetings", orgId),
+    count(supabase, "business_profiles", orgId),
+    count(supabase, "icp_profiles", orgId),
+    count(supabase, "background_jobs", orgId, { column: "status", value: "active" }),
+    supabase.from("provider_usage").select("cost_amount").eq("org_id", orgId),
+  ]);
 
   const spend = (usage.data ?? []).reduce((sum, row) => sum + Number(row.cost_amount || 0), 0);
   const cards = [
+    { label: "Business projects", value: projects, icon: Target, href: "/dashboard/projects" },
+    { label: "ICP profiles", value: icps, icon: Target, href: "/dashboard/icps" },
     { label: "Leads discovered", value: leads, icon: Users, href: "/dashboard/leads" },
     { label: "Qualified leads", value: qualified, icon: Target, href: "/dashboard/leads" },
     { label: "Verified contacts", value: verified, icon: Mail, href: "/dashboard/leads" },
     { label: "Active campaigns", value: campaigns, icon: ArrowUpRight, href: "/dashboard/campaigns" },
     { label: "Conversations", value: conversations, icon: Mail, href: "/dashboard/inbox" },
     { label: "Meetings booked", value: meetings, icon: Target, href: "/dashboard/meetings" },
+    { label: "Running jobs", value: activeJobs, icon: ArrowUpRight, href: "/dashboard/jobs" },
   ];
 
   return (
@@ -84,13 +100,21 @@ export default async function OverviewPage() {
           <h2 className="font-semibold">Getting started</h2>
           <ol className="mt-4 space-y-3 text-sm text-muted-foreground">
             <li>1. Add your business profile so AI has accurate context.</li>
-            <li>2. Describe your ideal customer profile.</li>
-            <li>3. Discover and verify prospects.</li>
+            <li>2. Generate an ICP draft and review the structured criteria.</li>
+            <li>3. Discover leads, then enrich and verify their business emails.</li>
             <li>4. Review and approve your first campaign.</li>
           </ol>
-          <Link href="/dashboard/projects" className="mt-5 inline-block text-sm font-medium text-primary hover:underline">
-            Go to Projects →
-          </Link>
+          <div className="mt-5 flex flex-wrap gap-4 text-sm font-medium text-primary">
+            <Link href="/dashboard/projects" className="hover:underline">
+              Projects →
+            </Link>
+            <Link href="/dashboard/icps" className="hover:underline">
+              ICP Builder →
+            </Link>
+            <Link href="/dashboard/leads/discover" className="hover:underline">
+              Discover →
+            </Link>
+          </div>
         </section>
         <section className="rounded-xl border border-border bg-card p-6">
           <h2 className="font-semibold">Provider spend</h2>

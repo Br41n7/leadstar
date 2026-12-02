@@ -4,7 +4,13 @@ import { describe, expect, it } from "vitest";
 
 const root = process.cwd();
 const schema = readFileSync(join(root, "supabase", "schema.sql"), "utf8");
-const migrations = ["0001_core.sql", "0002_business_icp_leads.sql", "0003_outreach.sql", "0004_meetings_billing.sql"]
+const migrations = [
+  "0001_core.sql",
+  "0002_business_icp_leads.sql",
+  "0003_outreach.sql",
+  "0004_meetings_billing.sql",
+  "0005_phase2.sql",
+]
   .map((file) => readFileSync(join(root, "supabase", "migrations", file), "utf8"))
   .join("\n");
 const seed = readFileSync(join(root, "scripts", "seed-demo.sql"), "utf8");
@@ -127,6 +133,14 @@ describe("database schema contracts", () => {
     );
     expect(schema).toContain("create or replace function public.shares_org_with");
     expect(schema).not.toContain("create policy organizations_insert");
+  });
+
+  it("lets workspace managers create tracked jobs but not arbitrary tables", () => {
+    expect(schema).toContain("create policy background_jobs_insert");
+    expect(schema).toContain(
+      "public.has_org_role(org_id, array['owner', 'admin', 'manager'])",
+    );
+    expect(schema).not.toContain("create policy background_jobs_update");
   });
 
   it("seeds only clearly labeled synthetic demo data", () => {
