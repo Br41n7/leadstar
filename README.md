@@ -4,7 +4,7 @@ AI-powered B2B lead generation and sales automation platform.
 
 Leadstar helps businesses research their market, build ideal customer profiles, discover and verify qualified prospects, generate personalized outreach, run approved email campaigns, manage replies, book meetings, and measure results — with organization-level isolation and a durable background worker.
 
-> **Status: Phase 2 complete.** This repository is standalone and separate from the TrendingEvent project. Outbound sending, invoicing, and AI reply automation are intentionally not enabled yet.
+> **Status: Phase 3 complete.** This repository is standalone and separate from the TrendingEvent project. Campaign delivery is approval-gated and demo-only until a live email adapter is implemented. Invoicing, reply automation, and calendar booking are intentionally not enabled yet.
 
 ## What is included in Phase 1
 
@@ -31,6 +31,19 @@ Leadstar helps businesses research their market, build ideal customer profiles, 
 - Dashboard flows for projects, project research, ICPs, discovery, lead bulk actions, lead lists, and a job monitor.
 
 See [docs/phase-2.md](docs/phase-2.md) for the detailed Phase 2 scope, API surface, demo/live behavior, and limitations.
+
+## What is included in Phase 3
+
+- AI email studio: draft-only generation and rewrite through the tracked `email_generation` job, with a lead snapshot, business-profile context, provider/model provenance, and explicit demo labeling.
+- Draft review states (`draft`, `approved`, `rejected`, `archived`), reusable templates from drafts, and full edit history through rewrite lineage.
+- Campaign lifecycle with an `approved` state, owner/admin approval records, reviewer notes, and guarded transitions.
+- Sequence steps with template variables, deduplicated lead enrollment, and freeze rules once a campaign leaves draft/review.
+- Tracked `campaign_scheduling` (builds delivery rows only) and `email_delivery` (explicitly authorized run) jobs.
+- Delivery guardrails: approval, suppression, unsubscribe, verification, daily quota, sending window, and atomic per-message claiming.
+- HMAC-signed unsubscribe links with a public, idempotent opt-out route and append-only unsubscribe records.
+- Dashboard Email Studio, campaign detail/review/approval/sequence/enrollment, and Suppressions pages.
+
+See [docs/phase-3.md](docs/phase-3.md) for the detailed Phase 3 scope, API surface, demo/live behavior, and limitations.
 
 ## Stack
 
@@ -131,9 +144,9 @@ $env:REDIS_URL="redis://localhost:6379"
 npm run worker
 ```
 
-Without `REDIS_URL`, local development uses the in-memory queue, which is process-local and not durable. In that mode Phase 2 handlers are registered in the web process and the queue is pumped after enqueueing, so `npm run dev` can complete Phase 2 jobs without a separate worker. Do not use the in-memory queue in production.
+Without `REDIS_URL`, local development uses the in-memory queue, which is process-local and not durable. In that mode Phase 2 and Phase 3 handlers are registered in the web process and the queue is pumped after enqueueing, so `npm run dev` can complete jobs without a separate worker. Do not use the in-memory queue in production.
 
-For production, run the standalone worker with Redis. Phase 2 job types (`website_research`, `icp_generation`, `lead_discovery`, `contact_enrichment`, `email_verification`) have real handlers; later-stage job types fail loudly with `NotImplementedError`.
+For production, run the standalone worker with Redis. Implemented job types are `website_research`, `icp_generation`, `lead_discovery`, `contact_enrichment`, `email_verification`, `email_generation`, `campaign_scheduling`, and `email_delivery` (plus `ping`); later-stage job types fail loudly with `NotImplementedError`.
 
 ## Scripts
 
@@ -161,7 +174,7 @@ Provider selection is server-side and explicit. With no provider keys, the app u
 | Calendar | Demo booking | Google Calendar |
 | Payments | Demo signature flow | Paystack |
 
-No campaign can send automatically. Phases 1 and 2 contain no outbound sending endpoint; campaign approval and suppression enforcement are implemented in later phases.
+No campaign can send automatically. Campaign approval and delivery are separate, permissioned actions; the worker re-checks approval, suppression, opt-out, verification, quota, and the sending window before each message. Demo delivery is captured in memory only, and the live SES adapter remains a fail-loud placeholder in Phase 3.
 
 ## Security posture
 
@@ -210,8 +223,8 @@ Do not deploy the in-memory queue as a production worker.
 
 - **Phase 1 — foundation and tenancy:** complete.
 - **Phase 2 — business onboarding, research, ICPs, lead discovery, enrichment, verification:** complete.
-- **Phase 3 — AI email studio, campaign review/approval, sequences, delivery.**
+- **Phase 3 — AI email studio, campaign review/approval, sequences, delivery:** complete (demo delivery adapter; no live email sending yet).
 - **Phase 4 — reply classification, human-approved responses, meeting booking.**
 - **Phase 5 — credit wallet, Paystack billing, analytics, admin operations, hardening.**
 
-See [docs/phase-1.md](docs/phase-1.md) for Phase 1 scope and [docs/phase-2.md](docs/phase-2.md) for Phase 2 scope, verification, and known limitations.
+See [docs/phase-1.md](docs/phase-1.md) for Phase 1 scope, [docs/phase-2.md](docs/phase-2.md) for Phase 2 scope, and [docs/phase-3.md](docs/phase-3.md) for Phase 3 scope, verification, and known limitations.

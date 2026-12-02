@@ -13,13 +13,15 @@ import {
 } from "../lib/queue/types";
 import { updateJobStatus } from "./job-status";
 import { PHASE2_JOB_TYPES, registerPhase2Handlers } from "./jobs/phase2";
+import { PHASE3_JOB_TYPES, registerPhase3Handlers } from "./jobs/phase3";
 
 /**
  * Background worker entrypoint: `npm run worker`.
  *
- * Phase 1's `ping` job and Phase 2's research/ICP/discovery/enrichment/
- * verification jobs have real handlers. Later-stage jobs fail loudly through
- * explicit NotImplementedError handlers instead of being silently dropped.
+ * Phase 1's `ping`, Phase 2's research/ICP/discovery/enrichment/verification
+ * jobs, and Phase 3's email/scheduling/delivery jobs have real handlers.
+ * Later-stage jobs fail loudly through explicit NotImplementedError handlers
+ * instead of being silently dropped.
  */
 
 type QueueWithDevDrain = JobQueue & {
@@ -58,9 +60,11 @@ export function registerHandlers(queue: JobQueue): void {
   );
 
   registerPhase2Handlers(queue);
+  registerPhase3Handlers(queue);
   const implemented = new Set<string>([
     "ping",
     ...PHASE2_JOB_TYPES,
+    ...PHASE3_JOB_TYPES,
   ]);
 
   for (const type of JOB_TYPES) {
@@ -116,7 +120,7 @@ export async function startWorker(): Promise<QueueWithWorker> {
 }
 
 function implementedJobTypeCount(): number {
-  return 1 + PHASE2_JOB_TYPES.length;
+  return 1 + PHASE2_JOB_TYPES.length + PHASE3_JOB_TYPES.length;
 }
 
 function isDirectInvocation(): boolean {

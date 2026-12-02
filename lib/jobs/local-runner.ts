@@ -10,7 +10,7 @@ let handlersRegistered = false;
 /**
  * Local demo convenience: the in-memory queue lives in the web process, so a
  * separately started `npm run worker` cannot see its jobs. Register the Phase 2
- * handlers in-process and pump the queue after enqueueing.
+ * and Phase 3 handlers in-process and pump the queue after enqueueing.
  *
  * Production deployments must use Redis + BullMQ and the standalone worker.
  */
@@ -20,7 +20,9 @@ export async function pumpLocalQueue(queue: JobQueue): Promise<void> {
 
   if (!handlersRegistered) {
     const { registerPhase2Handlers } = await import("../../worker/jobs/phase2");
+    const { registerPhase3Handlers } = await import("../../worker/jobs/phase3");
     registerPhase2Handlers(queue);
+    registerPhase3Handlers(queue);
     handlersRegistered = true;
   }
 

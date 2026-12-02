@@ -15,12 +15,14 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  Mail,
   Menu,
   Plug,
   Radar,
   Search,
   Send,
   Settings,
+  ShieldBan,
   Sparkles,
   Target,
   Users,
@@ -48,16 +50,20 @@ const ICONS: Record<string, LucideIcon> = {
   Plug,
   Wallet,
   Settings,
+  Mail,
+  ShieldBan,
 };
 
 const NAV = [
   { label: "Overview", href: "/dashboard", icon: "LayoutDashboard" },
   { label: "Projects", href: "/dashboard/projects", icon: "FolderKanban" },
   { label: "ICP Builder", href: "/dashboard/icps", icon: "Target" },
+  { label: "Email Studio", href: "/dashboard/emails", icon: "Mail" },
   { label: "Campaigns", href: "/dashboard/campaigns", icon: "Send" },
   { label: "Discover", href: "/dashboard/leads/discover", icon: "Radar" },
   { label: "Leads", href: "/dashboard/leads", icon: "Users" },
   { label: "Lead Lists", href: "/dashboard/lead-lists", icon: "ListChecks" },
+  { label: "Suppressions", href: "/dashboard/suppressions", icon: "ShieldBan" },
   { label: "Inbox", href: "/dashboard/inbox", icon: "Inbox" },
   { label: "Meetings", href: "/dashboard/meetings", icon: "CalendarDays" },
   { label: "Analytics", href: "/dashboard/analytics", icon: "ChartNoAxesCombined" },
@@ -160,7 +166,7 @@ export function DashboardShell({
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">{navItems}</nav>
         <div className="border-t border-border p-3 text-xs text-muted-foreground">
-          AI SDR workspace · Phase 2
+          AI SDR workspace · Phase 3
         </div>
       </aside>
 

@@ -105,6 +105,126 @@ export const leadIdsSchema = z.object({
 
 export const jobIdSchema = z.string().uuid();
 
+const clockSchema = z
+  .string()
+  .trim()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a 24-hour time such as 09:00");
+
+export const campaignCreateSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  businessProfileId: z.string().uuid().nullable().optional(),
+  icpProfileId: z.string().uuid().nullable().optional(),
+  budgetAmount: z.number().min(0).max(100_000_000).default(0),
+  dailySendLimit: z.number().int().min(1).max(5_000).default(50),
+  sendingWindowStart: clockSchema.default("09:00"),
+  sendingWindowEnd: clockSchema.default("17:00"),
+  timezone: z.string().trim().min(1).max(100).default("UTC"),
+  requiresVerifiedEmail: z.boolean().default(true),
+});
+
+export const campaignUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  status: z
+    .enum(["draft", "review", "paused", "active", "completed", "archived"])
+    .optional(),
+  businessProfileId: z.string().uuid().nullable().optional(),
+  icpProfileId: z.string().uuid().nullable().optional(),
+  budgetAmount: z.number().min(0).max(100_000_000).optional(),
+  dailySendLimit: z.number().int().min(1).max(5_000).optional(),
+  sendingWindowStart: clockSchema.optional(),
+  sendingWindowEnd: clockSchema.optional(),
+  timezone: z.string().trim().min(1).max(100).optional(),
+  requiresVerifiedEmail: z.boolean().optional(),
+  reviewNotes: z.string().trim().max(4000).nullable().optional(),
+});
+
+const campaignSequenceBaseSchema = z.object({
+  dayOffset: z.number().int().min(0).max(365),
+  channel: z.literal("email").default("email"),
+  subject: z.string().trim().min(1).max(200).optional(),
+  body: z.string().trim().min(1).max(20_000).optional(),
+  templateId: z.string().uuid().nullable().optional(),
+  isEnabled: z.boolean().default(true),
+});
+
+export const campaignSequenceSchema = campaignSequenceBaseSchema
+  .refine((value) => Boolean(value.templateId || value.subject), {
+    message: "Add a subject or choose a saved template",
+    path: ["subject"],
+  })
+  .refine((value) => Boolean(value.templateId || value.body), {
+    message: "Add a body or choose a saved template",
+    path: ["body"],
+  });
+
+export const campaignSequenceUpdateSchema = campaignSequenceBaseSchema.partial();
+
+export const campaignLeadsSchema = z.object({
+  leadIds: z.array(z.string().uuid()).min(1).max(200),
+});
+
+export const campaignApproveSchema = z.object({
+  reviewNotes: z.string().trim().max(4000).optional(),
+});
+
+export const campaignSendSchema = z.object({
+  confirm: z.literal(true),
+});
+
+export const emailGenerateSchema = z.object({
+  leadId: z.string().uuid(),
+  channel: z.literal("email").default("email"),
+  purpose: z.enum(["intro", "follow_up"]).default("intro"),
+  tone: z.enum(["professional", "friendly", "direct", "consultative"]).default(
+    "professional",
+  ),
+  instructions: z.string().trim().max(2000).optional(),
+  campaignId: z.string().uuid().nullable().optional(),
+  sequenceId: z.string().uuid().nullable().optional(),
+});
+
+export const emailRewriteSchema = z.object({
+  tone: z
+    .enum(["professional", "friendly", "direct", "consultative"])
+    .optional(),
+  instructions: z.string().trim().max(2000).optional(),
+});
+
+export const emailDraftUpdateSchema = z.object({
+  subject: z.string().trim().min(1).max(200).optional(),
+  body: z.string().trim().min(1).max(20_000).optional(),
+  status: z.enum(["draft", "approved", "rejected", "archived"]).optional(),
+});
+
+export const emailTemplateFromDraftSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+});
+
+export const suppressionCreateSchema = z
+  .object({
+    email: z.email().max(254).optional(),
+    domain: z
+      .string()
+      .trim()
+      .min(3)
+      .max(253)
+      .regex(
+        /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i,
+        "Enter a valid domain",
+      )
+      .optional(),
+    reason: z
+      .enum(["manual", "unsubscribe", "bounce", "complaint", "legal"])
+      .default("manual"),
+  })
+  .refine((value) => Boolean(value.email || value.domain), {
+    message: "Provide an email address or a domain",
+  });
+
+export const unsubscribeQuerySchema = z.object({
+  token: z.string().trim().min(10).max(2048),
+});
+
 export type OrganizationCreateInput = z.infer<typeof organizationCreateSchema>;
 export type InvitationCreateInput = z.infer<typeof invitationCreateSchema>;
 export type ContactCreateInput = z.infer<typeof contactCreateSchema>;

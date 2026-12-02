@@ -10,6 +10,7 @@ const migrations = [
   "0003_outreach.sql",
   "0004_meetings_billing.sql",
   "0005_phase2.sql",
+  "0006_phase3.sql",
 ]
   .map((file) => readFileSync(join(root, "supabase", "migrations", file), "utf8"))
   .join("\n");
@@ -32,6 +33,7 @@ const requiredTables = [
   "enrichment_jobs",
   "email_verifications",
   "email_templates",
+  "email_drafts",
   "campaigns",
   "campaign_sequences",
   "campaign_leads",
@@ -143,8 +145,31 @@ describe("database schema contracts", () => {
     expect(schema).not.toContain("create policy background_jobs_update");
   });
 
-  it("seeds only clearly labeled synthetic demo data", () => {
-    expect(seed).toContain("SYNTHETIC DEMO DATA ONLY");
+  it("gates campaigns on explicit approval and delivery bookkeeping", () => {
+    expect(schema).toContain("'draft', 'discovery', 'review', 'approved', 'scheduled'");
+    expect(schema).toContain("'queued', 'scheduled', 'sending', 'sent', 'delivered'");
+    expect(schema).toContain("requires_verified_email boolean not null default true");
+    expect(schema).toContain("review_notes text");
+    expect(schema).toContain("campaign_emails_due_idx");
+  });
+
+  it("protects email drafts and suppression writes with manager-only policies", () => {
+    for (const policy of [
+      "email_drafts_select",
+      "email_drafts_insert",
+      "email_drafts_update",
+      "email_drafts_delete",
+    ]) {
+      expect(schema).toContain(`create policy ${policy} on public.email_drafts`);
+    }
+    expect(schema).toContain("create policy suppression_lists_insert");
+    expect(schema).toContain("create policy suppression_lists_delete");
+    expect(schema).toContain(
+      "public.has_org_role(org_id, array['owner', 'admin', 'manager'])",
+    );
+  });
+
+  it("seeds only clearly labeled synthetic demo data", () => {    expect(seed).toContain("SYNTHETIC DEMO DATA ONLY");
     expect(seed).toContain("is_demo");
     expect(seed).toContain(".example");
     expect(seed).toContain("demo_source");
